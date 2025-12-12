@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: 'Inter', 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1E1E1E;
+  background-color: #F9FBFD;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #FFF7ED;
+  color: #1A1A1A;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+* {
+  scroll-behavior: smooth;
+}
+
+.glass-card {
+  @apply bg-white border border-[#F2D7C9] shadow-sm rounded-xl;
+}
+
+.smooth-shadow {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.gradient-primary {
+  background: #FF8C00;
+}
+
+.gradient-accent {
+  background: #FF8C00;
+}
