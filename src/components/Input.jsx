@@ -3,12 +3,12 @@ import PropTypes from 'prop-types'
 
 const Input = ({ label, type = 'text', placeholder = '', ...props }) => {
   return (
-    <label className="block text-sm text-[#4A5568] space-y-2">
-      <span>{label}</span>
+    <label className="block space-y-2">
+      <span className="text-[13px] font-bold text-slate-700 uppercase tracking-wide ml-1">{label}</span>
       <input
         type={type}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-[#E2E8F0] bg-white px-4 py-3 text-[#1E1E1E] placeholder:text-[#4A5568] focus:outline-none focus:ring-2 focus:ring-[#2B6CB0]/20"
+        className="w-full rounded-xl border border-slate-200 bg-white/50 backdrop-blur-sm px-4 py-3 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all duration-200 shadow-sm"
         {...props}
       />
     </label>

@@ -39,6 +39,9 @@ const Notifications = () => {
         params: {
           branch: user?.branch || undefined,
         },
+        headers: {
+          Authorization: `Bearer ${user?.accessToken}`
+        }
       })
 
       if (response.data?.success && Array.isArray(response.data.notifications)) {
@@ -55,16 +58,28 @@ const Notifications = () => {
     alert('All notifications marked as read')
   }
 
-  const handleMarkAsRead = (id) => {
-    // In a real app, this would update the database
-    setNotifications(notifications.map(n =>
-      n.id === id ? { ...n, read: true } : n
-    ))
+  const handleMarkAsRead = async (id) => {
+    try {
+      await axios.post('http://localhost:5000/api/notifications/read', { ids: [id] }, {
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
+      })
+      setNotifications(notifications.map(n =>
+        n.id === id ? { ...n, read: true } : n
+      ))
+    } catch (err) {
+      console.error(err)
+    }
   }
 
-  const handleDeleteNotification = (id) => {
-    // In a real app, this would delete from the database
-    setNotifications(notifications.filter(n => n.id !== id))
+  const handleDeleteNotification = async (id) => {
+    try {
+      await axios.post('http://localhost:5000/api/notifications/delete', { ids: [id] }, {
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
+      })
+      setNotifications(notifications.filter(n => n.id !== id))
+    } catch (err) {
+      console.error(err)
+    }
   }
 
   const handleSaveSettings = (e) => {
@@ -98,10 +113,61 @@ const Notifications = () => {
           </div>
         </div>
 
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-blue-500 to-cyan-400 shadow-lg shadow-blue-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Total Alerts</p>
+              <p className="text-3xl font-black tracking-tight">{notifications.length}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-rose-500 to-red-500 shadow-lg shadow-rose-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Unread</p>
+              <p className="text-3xl font-black tracking-tight">{unreadCount}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">System</p>
+              <p className="text-3xl font-black tracking-tight">{notifications.filter(n => n.type === 'alert' || n.type === 'warning').length}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-slate-600 to-slate-800 shadow-lg shadow-slate-300 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Archived</p>
+              <p className="text-3xl font-black tracking-tight">0</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            </div>
+          </div>
+        </div>
+
         <div className="grid gap-4">
           {notifications.length === 0 ? (
-            <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm p-8 text-center">
-              <p className="text-[#5E5E5E]">No notifications.</p>
+            <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl border border-dashed border-slate-300 text-center">
+              <div className="w-24 h-24 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-full flex items-center justify-center mb-6">
+                <svg className="w-12 h-12 text-blue-500 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+              </div>
+              <h3 className="text-2xl font-black text-slate-800 mb-2">All Caught Up!</h3>
+              <p className="text-slate-500 max-w-sm">
+                You have no pending notifications. Enjoy your day!
+              </p>
             </div>
           ) : (
             notifications.map((notif) => {
@@ -110,8 +176,8 @@ const Notifications = () => {
                 <div
                   key={notif.id}
                   className={`bg-white rounded-xl border shadow-sm p-6 transition-all ${notif.read
-                      ? 'border-[#F2D7C9] opacity-60'
-                      : 'border-[#FF8C00] shadow-md'
+                    ? 'border-[#F2D7C9] opacity-60'
+                    : 'border-[#FF8C00] shadow-md'
                     }`}
                 >
                   <div className="flex items-start gap-4">

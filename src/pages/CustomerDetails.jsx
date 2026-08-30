@@ -1,366 +1,396 @@
-// CustomerDetails page shows profile summary and visit history placeholders.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import axios from 'axios'
 import { useParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import Button from '../components/Button'
 import Input from '../components/Input'
-import { X } from 'lucide-react'
-
-const visits = [
-  { date: '05 Dec, 13:10', purpose: 'Loan enquiry', outcome: 'Pending', branch: 'Chennai', duration: '25m' },
-  { date: '28 Nov, 15:42', purpose: 'Portfolio review', outcome: 'Completed', branch: 'Chennai', duration: '45m' },
-  { date: '22 Nov, 10:03', purpose: 'Complaint', outcome: 'Escalated', branch: 'Coimbatore', duration: '1h 15m' },
-]
-
-const customerMetrics = [
-  { label: 'Total Visits', value: '47', trend: '+12%', color: '#3B82F6' },
-  { label: 'Avg Visit Duration', value: '38m', trend: '+5m', color: '#8B5CF6' },
-  { label: 'Satisfaction Score', value: '4.8/5', trend: '+0.3', color: '#10B981' },
-]
-
-const getOutcomeColor = (outcome) => {
-  const colors = {
-    'Pending': { bg: '#FEF3C7', text: '#F59E0B', border: '#F59E0B' },
-    'Completed': { bg: '#D1FAE5', text: '#10B981', border: '#10B981' },
-    'Escalated': { bg: '#FEE2E2', text: '#DC2626', border: '#DC2626' },
-  }
-  return colors[outcome] || { bg: '#E5E7EB', text: '#6B7280', border: '#6B7280' }
-}
+import { X, Camera, ShieldCheck, Fingerprint, RefreshCw, AlertCircle, Clock, Calendar, BookmarkCheck } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
 
 const CustomerDetails = () => {
   const [customer, setCustomer] = useState(null)
   const [notFound, setNotFound] = useState(false)
   const [showNoteModal, setShowNoteModal] = useState(false)
-  const [newNote, setNewNote] = useState({
-    title: '',
-    description: '',
-    category: 'General'
-  })
+  const [showBioModal, setShowBioModal] = useState(false)
+  const [isStreaming, setIsStreaming] = useState(false)
+  const [registering, setRegistering] = useState(false)
+  const [newNote, setNewNote] = useState({ title: '', description: '', category: 'General' })
+
   const { id } = useParams()
+  const videoRef = useRef(null)
+  const canvasRef = useRef(null)
+
+  const [errorDetails, setErrorDetails] = useState('')
+  const [pendingRequests, setPendingRequests] = useState([])
 
   useEffect(() => {
-    if (!id) {
-      setNotFound(true)
-      return
-    }
-    const fetchCustomer = async () => {
-      try {
-        const response = await axios.get(`http://localhost:5000/api/customers/${id}`)
-
-        if (response.data?.success) {
-          setCustomer(response.data.customer)
-          setNotFound(false)
-        } else {
-          setNotFound(true)
-        }
-      } catch (_) {
-        setNotFound(true)
-      }
-    }
-
     fetchCustomer()
   }, [id])
 
-  const handleExportProfile = () => {
-    if (!customer) return
-
-    const profileData = {
-      name: customer.name,
-      account_no: customer.account_no,
-      segment: customer.segment,
-      status: customer.status,
-      branch: customer.branch,
-      last_visit: customer.last_visit,
-      metrics: customerMetrics,
-      visits: visits
+  const fetchCustomer = async () => {
+    if (!id || id === 'undefined') {
+      setNotFound(true)
+      setErrorDetails('No specific customer ID was provided in the URL.')
+      return
     }
-
-    const dataStr = JSON.stringify(profileData, null, 2)
-    const dataBlob = new Blob([dataStr], { type: 'application/json' })
-    const url = URL.createObjectURL(dataBlob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `${customer.name.replace(/\s+/g, '_')}_profile.json`
-    link.click()
-    URL.revokeObjectURL(url)
+    try {
+      const response = await axios.get(`http://localhost:5000/api/customers/${id}`, {
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
+      })
+      if (response.data?.success) {
+        setCustomer(response.data.customer)
+        setNotFound(false)
+        fetchPendingRequests(response.data.customer.name)
+      } else {
+        setNotFound(true)
+        setErrorDetails(response.data?.message || 'Server returned a failure status.')
+      }
+    } catch (err) {
+      setNotFound(true)
+      setErrorDetails(err.response?.data?.message || err.message)
+    }
   }
 
-  const handleAddNote = (e) => {
-    e.preventDefault()
-    // In a real app, this would save to the database
-    console.log('Adding note:', newNote)
-    alert(`Note added: ${newNote.title}`)
-    setShowNoteModal(false)
-    setNewNote({ title: '', description: '', category: 'General' })
+  const fetchPendingRequests = async (customerName) => {
+    try {
+      const resp = await axios.get('http://localhost:5000/api/requests', {
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
+      })
+      // Filtering for this specific customer record
+      if (resp.data.success) {
+        const filtered = resp.data.requests.filter(req =>
+          req.customer?.toLowerCase() === customerName?.toLowerCase()
+        )
+        setPendingRequests(filtered)
+      }
+    } catch (err) {
+      console.error("Backlog Sync Error:", err)
+    }
   }
 
-  const displayName = customer?.name || 'Keerthana'
-  const initials = displayName
-    .split(' ')
-    .filter(Boolean)
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
+  const formatVisitTime = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }).replace(',', ' @');
+  }
 
-  const preferredBranch = customer?.branch || 'Chennai Flagship'
+  const startCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 400, height: 400 } })
+      setIsStreaming(true)
+      // Wait for the video element to render before attaching stream
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+        }
+      }, 100)
+    } catch (err) {
+      alert("Camera access denied.")
+    }
+  }
 
-  return (
-    <Layout title="Customer Details">
-      <div className="space-y-6">
-        {notFound ? (
-          <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm p-8 text-center">
-            <p className="text-[#5E5E5E]">Customer not found.</p>
+  const stopCamera = () => {
+    if (videoRef.current?.srcObject) {
+      videoRef.current.srcObject.getTracks().forEach(t => t.stop())
+      videoRef.current.srcObject = null
+      setIsStreaming(false)
+    }
+  }
+
+  const handleFaceRegister = async () => {
+    if (!videoRef.current || !isStreaming) return
+    setRegistering(true)
+
+    try {
+      const canvas = canvasRef.current
+      const video = videoRef.current
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+      canvas.getContext('2d').drawImage(video, 0, 0)
+
+      const imageData = canvas.toDataURL('image/jpeg')
+
+      // Detect face and get token
+      const detectRes = await axios.post('http://localhost:5000/api/recognition/detect', {
+        image_base64: imageData
+      }, {
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
+      })
+
+      if (detectRes.data.success && detectRes.data.faces.length > 0) {
+        const token = detectRes.data.faces[0].face_token
+
+        // Update customer with face_token
+        await axios.put(`http://localhost:5000/api/customers/${id}`, {
+          face_token: token
+        }, {
+          headers: { Authorization: `Bearer ${user?.accessToken}` }
+        })
+
+        alert("Biometric signature registered successfully!")
+        setShowBioModal(false)
+        stopCamera()
+        fetchCustomer()
+      } else {
+        alert("No face detected. Please adjust lighting and try again.")
+      }
+    } catch (error) {
+      console.error("Registration Error:", error)
+      const errorMsg = error.response?.data?.message || error.message || "Unknown error"
+      alert(`Registration failed: ${errorMsg}`)
+    } finally {
+      setRegistering(false)
+    }
+  }
+
+  if (notFound) {
+    return (
+      <Layout title="System Error">
+        <div className="premium-card p-12 text-center">
+          <div className="w-20 h-20 bg-rose-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-rose-100">
+            <AlertCircle className="h-10 w-10 text-rose-500" />
           </div>
-        ) : (
-          <>
-            <div className="flex justify-between items-center">
-              <div>
-                <h2 className="text-xl font-bold text-[#1A1A1A]">Customer Profile</h2>
-                <p className="text-sm text-[#5E5E5E]">Live profile synced from recognition ID</p>
-              </div>
-              <div className="flex gap-3">
-                <Button variant="secondary" onClick={handleExportProfile}>Export Profile</Button>
-                <Button variant="primary" onClick={() => setShowNoteModal(true)}>Update Notes</Button>
-              </div>
+          <h2 className="text-3xl font-black text-slate-900 tracking-tight">Record Access Denied</h2>
+          <p className="text-slate-500 mt-3 max-w-md mx-auto">
+            The target identifier <code className="bg-slate-100 px-2 py-0.5 rounded text-rose-600 font-mono text-xs">{id}</code> could not be matched with any secure Dossier in our vault.
+          </p>
+          {errorDetails && (
+            <div className="mt-4 p-3 bg-slate-900 rounded-xl">
+              <p className="text-[10px] font-mono text-slate-400 uppercase mb-1">Error Signal</p>
+              <p className="text-xs font-mono text-amber-400">{errorDetails}</p>
             </div>
-
-            <div className="grid gap-8 lg:grid-cols-3">
-              <div className="lg:col-span-2 bg-white rounded-xl border border-[#F2D7C9] shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-[#F2D7C9] bg-gradient-to-r from-[#DBEAFE]/30 to-[#E0E7FF]/30">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-[#3B82F6]/20 flex items-center justify-center">
-                      <div className="w-5 h-5 rounded-full bg-[#3B82F6]"></div>
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-[#1A1A1A]">Customer Information</h3>
-                      <p className="text-xs text-[#5E5E5E]">Profile details and preferences</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-6 space-y-6">
-                  <div className="flex flex-wrap items-center gap-6">
-                    <div className="h-24 w-24 rounded-2xl bg-[#3B82F6]/20 text-[#3B82F6] flex items-center justify-center text-3xl font-bold shadow-lg">
-                      {initials}
-                    </div>
-                    <div className="flex-1">
-                      <h2 className="text-2xl font-bold text-[#1A1A1A] mb-2">{displayName}</h2>
-                      <div className="flex flex-wrap gap-3 mb-3">
-                        <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full border bg-[#F3E8FF] text-[#8B5CF6] border-[#8B5CF6]">
-                          VIP Customer
-                        </span>
-                        <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full border bg-[#D1FAE5] text-[#10B981] border-[#10B981]">
-                          Premium Banking
-                        </span>
-                      </div>
-                      <p className="text-sm text-[#5E5E5E]">Relationship Manager: <span className="font-medium text-[#1A1A1A]">Aravind</span></p>
-                    </div>
-                  </div>
-
-                  <div className="grid md:grid-cols-3 gap-6">
-                    <div className="p-4 rounded-lg bg-[#F3F4F6] border border-[#F2D7C9]">
-                      <p className="text-xs text-[#5E5E5E] uppercase tracking-wider mb-1">Preferred Branch</p>
-                      <p className="font-bold text-[#1A1A1A]">{preferredBranch}</p>
-                      <p className="text-xs text-[#5E5E5E] mt-1">Primary location</p>
-                    </div>
-                    <div className="p-4 rounded-lg bg-[#F3F4F6] border border-[#F2D7C9]">
-                      <p className="text-xs text-[#5E5E5E] uppercase tracking-wider mb-1">Customer Since</p>
-                      <p className="font-bold text-[#1A1A1A]">2016</p>
-                      <p className="text-xs text-[#5E5E5E] mt-1">8+ years</p>
-                    </div>
-                    <div className="p-4 rounded-lg bg-[#F3F4F6] border border-[#F2D7C9]">
-                      <p className="text-xs text-[#5E5E5E] uppercase tracking-wider mb-1">Account Health</p>
-                      <p className="font-bold text-[#10B981]">Excellent</p>
-                      <p className="text-xs text-[#5E5E5E] mt-1">High value client</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {customerMetrics.map((metric) => (
-                      <div key={metric.label} className="p-4 rounded-lg bg-white border border-[#F2D7C9]">
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">{metric.label}</p>
-                          <div className="w-6 h-6 rounded-lg" style={{ backgroundColor: `${metric.color}20` }}>
-                            <div className="w-full h-full flex items-center justify-center">
-                              <div className="w-3 h-3 rounded-full" style={{ backgroundColor: metric.color }}></div>
-                            </div>
-                          </div>
-                        </div>
-                        <p className="text-xl font-bold text-[#1A1A1A]" style={{ color: metric.color }}>
-                          {metric.value}
-                        </p>
-                        <p className="text-xs text-[#10B981] font-semibold">{metric.trend}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-[#F2D7C9] bg-gradient-to-r from-[#F3E8FF]/30 to-[#EDE9FE]/30">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-[#8B5CF6]/20 flex items-center justify-center">
-                      <div className="w-5 h-5 rounded-full bg-[#8B5CF6]"></div>
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-[#1A1A1A]">Quick Notes</h3>
-                      <p className="text-xs text-[#5E5E5E]">Customer interactions</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-6 space-y-4">
-                  <div className="space-y-3">
-                    <div className="p-3 rounded-lg bg-[#FEF3C7]/30 border border-[#FEF3C7]/50">
-                      <p className="text-sm font-medium text-[#1A1A1A] mb-1">Loan Application</p>
-                      <p className="text-xs text-[#5E5E5E]">Customer interested in home loan, documents pending</p>
-                      <p className="text-xs text-[#5E5E5E] mt-2">Added: 2 days ago</p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-[#DBEAFE]/30 border border-[#DBEAFE]/50">
-                      <p className="text-sm font-medium text-[#1A1A1A] mb-1">Portfolio Review</p>
-                      <p className="text-xs text-[#5E5E5E]">Quarterly review completed, investments performing well</p>
-                      <p className="text-xs text-[#5E5E5E] mt-2">Added: 1 week ago</p>
-                    </div>
-                    <div className="p-3 rounded-lg bg-[#FEE2E2]/30 border border-[#FEE2E2]/50">
-                      <p className="text-sm font-medium text-[#1A1A1A] mb-1">Service Complaint</p>
-                      <p className="text-xs text-[#5E5E5E]">Resolved with compensation, satisfaction achieved</p>
-                      <p className="text-xs text-[#5E5E5E] mt-2">Added: 2 weeks ago</p>
-                    </div>
-                  </div>
-
-                  <Button variant="primary" className="w-full" onClick={() => setShowNoteModal(true)}>Add New Note</Button>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-[#F2D7C9] bg-gradient-to-r from-[#D1FAE5]/30 to-[#A7F3D0]/30">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-[#10B981]/20 flex items-center justify-center">
-                      <div className="w-5 h-5 rounded-full bg-[#10B981]"></div>
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-[#1A1A1A]">Visit History</h3>
-                      <p className="text-xs text-[#5E5E5E]">Recent branch interactions</p>
-                    </div>
-                  </div>
-                  <Button variant="ghost" className="text-[#10B981]">View Full Timeline</Button>
-                </div>
-              </div>
-
-              <div className="p-6">
-                <div className="space-y-4">
-                  {visits.map((visit, index) => {
-                    const outcomeColors = getOutcomeColor(visit.outcome)
-
-                    return (
-                      <div key={visit.date} className="flex flex-wrap items-center gap-4 p-4 rounded-lg bg-[#F3F4F6] hover:bg-[#E5E7EB] transition-colors duration-200">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-lg bg-[#10B981]/20 flex items-center justify-center">
-                            <span className="text-sm font-bold text-[#10B981]">{index + 1}</span>
-                          </div>
-                          <div>
-                            <p className="font-bold text-[#1A1A1A]">{visit.date}</p>
-                            <p className="text-xs text-[#5E5E5E]">{visit.branch} • {visit.duration}</p>
-                          </div>
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-medium text-[#1A1A1A]">{visit.purpose}</p>
-                        </div>
-                        <span
-                          className="inline-flex px-3 py-1 text-xs font-semibold rounded-full border"
-                          style={{
-                            backgroundColor: outcomeColors.bg,
-                            color: outcomeColors.text,
-                            borderColor: outcomeColors.border
-                          }}
-                        >
-                          {visit.outcome}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Add/Update Note Modal */}
-      {showNoteModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#F2D7C9]">
-              <h3 className="text-lg font-bold text-[#1A1A1A]">Add Customer Note</h3>
-              <button
-                onClick={() => setShowNoteModal(false)}
-                className="text-[#5E5E5E] hover:text-[#1A1A1A] transition-colors"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddNote} className="p-6 space-y-4">
-              <Input
-                label="Note Title"
-                placeholder="Enter note title"
-                value={newNote.title}
-                onChange={(e) => setNewNote({ ...newNote, title: e.target.value })}
-                required
-              />
-
-              <div>
-                <label className="block text-sm font-medium text-[#1A1A1A] mb-2">Category</label>
-                <select
-                  value={newNote.category}
-                  onChange={(e) => setNewNote({ ...newNote, category: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#F2D7C9] bg-white text-[#1A1A1A] focus:outline-none focus:ring-2 focus:ring-[#FF8C00] focus:border-transparent"
-                  required
-                >
-                  <option value="General">General</option>
-                  <option value="Loan">Loan Application</option>
-                  <option value="Portfolio">Portfolio Review</option>
-                  <option value="Complaint">Service Complaint</option>
-                  <option value="Follow-up">Follow-up</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-[#1A1A1A] mb-2">Description</label>
-                <textarea
-                  className="w-full rounded-xl border border-[#F2D7C9] p-3 text-sm text-[#1A1A1A] bg-white focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/20 focus:border-[#FF8C00]"
-                  rows={4}
-                  placeholder="Add note details..."
-                  value={newNote.description}
-                  onChange={(e) => setNewNote({ ...newNote, description: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="flex gap-3 pt-4">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setShowNoteModal(false)}
-                  className="flex-1"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  className="flex-1"
-                >
-                  Add Note
-                </Button>
-              </div>
-            </form>
+          )}
+          <div className="mt-8 flex justify-center gap-4">
+            <Button variant="secondary" onClick={() => window.location.href = '/customers'}>Return to Registry</Button>
+            <Button variant="primary" onClick={fetchCustomer}>Retry Handshake</Button>
           </div>
         </div>
-      )}
+      </Layout>
+    )
+  }
+
+  if (!customer) return null
+
+  const initials = customer.name.split(' ').map(n => n[0]).join('').toUpperCase()
+
+  return (
+    <Layout title="Customer Intelligence" subtitle={`Managing profile for ${customer.name}`}>
+      <div className="space-y-8 pb-20">
+        {/* Header Action Bar */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-orange-50/30 p-6 rounded-3xl border border-orange-100">
+          <div className="flex items-center gap-5">
+            <div className="h-20 w-20 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center text-3xl font-black shadow-xl shadow-orange-200 ring-4 ring-white">
+              {initials}
+            </div>
+            <div>
+              <h2 className="text-3xl font-black text-slate-900 tracking-tight">{customer.name}</h2>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="px-3 py-0.5 bg-orange-100 text-orange-700 text-[10px] font-black uppercase tracking-widest rounded-full">#{customer.account_no}</span>
+                <span className={`px-3 py-0.5 ${customer.face_token ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'} text-[10px] font-black uppercase tracking-widest rounded-full flex items-center gap-1`}>
+                  {customer.face_token ? <Fingerprint className="h-3 w-3" /> : null}
+                  {customer.face_token ? 'Bio-Linked' : 'No Bio-Link'}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-3">
+            <Button variant="secondary" onClick={() => setShowBioModal(true)} className="gap-2">
+              <Fingerprint className="h-4 w-4" /> Register Biometrics
+            </Button>
+            <Button variant="primary" onClick={() => setShowNoteModal(true)}>Update Portfolio</Button>
+          </div>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Main Info */}
+          <div className="lg:col-span-2 space-y-8">
+            <div className="premium-card p-0 overflow-hidden">
+              <div className="px-8 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                <h3 className="font-bold text-slate-900 flex items-center gap-2">
+                  <Fingerprint className="h-5 w-5 text-orange-600" /> Bio-Signature Profile
+                </h3>
+                {customer.face_token && <ShieldCheck className="h-5 w-5 text-emerald-600" />}
+              </div>
+              <div className="p-8 grid md:grid-cols-2 gap-8">
+                <div className="space-y-4">
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Global Status</p>
+                  <div className="flex flex-col gap-3">
+                    <div className="flex justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                      <span className="text-sm font-bold text-slate-600">Relationship Segment</span>
+                      <span className="text-sm font-black text-orange-600">{customer.segment}</span>
+                    </div>
+                    <div className="flex justify-between p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                      <span className="text-sm font-bold text-slate-600">Active Status</span>
+                      <span className="text-sm font-black text-emerald-600">{customer.status}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Contact Intelligence</p>
+                  <div className="space-y-2">
+                    <p className="text-sm font-bold text-slate-900">{customer.email || 'N/A'}</p>
+                    <p className="text-xs font-medium text-slate-500">{customer.phone || 'N/A'}</p>
+                    <p className="text-xs font-medium text-slate-500 mt-2">{customer.address || 'Chennai, India'}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Service Backlog */}
+            <div className="premium-card p-0 overflow-hidden">
+              <div className="px-8 py-5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                <h3 className="font-bold text-slate-900 flex items-center gap-2 uppercase tracking-tight text-sm">
+                  <BookmarkCheck className="h-4 w-4 text-orange-600" /> Pending Service Requests
+                </h3>
+              </div>
+              <div className="p-0">
+                {pendingRequests.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">No active requests found for this session</p>
+                  </div>
+                ) : (
+                  pendingRequests.map((req, idx) => (
+                    <div key={req.id} className={`p-6 flex items-center justify-between ${idx !== 0 ? 'border-t border-slate-50' : ''} hover:bg-slate-50/50 transition-colors`}>
+                      <div className="flex items-start gap-4">
+                        <div className={`mt-1 h-2 w-2 rounded-full ${req.priority === 'high' || req.priority === 'critical' ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]' : 'bg-amber-400'}`}></div>
+                        <div>
+                          <p className="text-sm font-black text-slate-900 tracking-tight">{req.description || req.status}</p>
+                          <div className="flex items-center gap-3 mt-2">
+                            <span className="flex items-center gap-1 text-[10px] font-black text-slate-400 uppercase tracking-tighter bg-slate-100 px-2 py-0.5 rounded">
+                              <Clock className="h-3 w-3" /> {formatVisitTime(req.created_at)}
+                            </span>
+                            <span className="text-[10px] font-black text-orange-600 uppercase tracking-tighter bg-orange-50 px-2 py-0.5 rounded border border-orange-100">
+                              {req.department} Unit
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <span className="block text-[10px] font-black text-slate-900 uppercase mb-1">{req.status}</span>
+                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-widest ${req.priority === 'high' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'}`}>
+                          {req.priority} Priority
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Visit Analytics */}
+            <div className="premium-card p-8">
+              <h3 className="font-bold text-slate-900 mb-6 uppercase tracking-wider text-sm">Engagement Analytics</h3>
+              <div className="grid grid-cols-3 gap-6">
+                <div className="text-center p-6 bg-orange-50/30 rounded-3xl border border-orange-100">
+                  <p className="text-2xl font-black text-slate-900">47</p>
+                  <p className="text-[10px] font-bold text-orange-600 uppercase mt-1">Total Visits</p>
+                </div>
+                <div className="text-center p-6 bg-amber-50/30 rounded-3xl border border-amber-100">
+                  <p className="text-2xl font-black text-slate-900">38m</p>
+                  <p className="text-[10px] font-bold text-amber-600 uppercase mt-1">Avg Duration</p>
+                </div>
+                <div className="text-center p-6 bg-emerald-50/30 rounded-3xl border border-emerald-100">
+                  <p className="text-2xl font-black text-slate-900">4.8</p>
+                  <p className="text-[10px] font-bold text-emerald-600 uppercase mt-1">NPS Score</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Interaction Logs */}
+          <div className="space-y-8">
+            <div className="premium-card p-6">
+              <h3 className="font-bold text-slate-900 mb-6 text-sm uppercase tracking-widest">Recent Context</h3>
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 group hover:border-orange-200 transition-colors">
+                  <p className="text-xs font-bold text-orange-600 mb-1">Portfolio Review</p>
+                  <p className="text-xs text-slate-600 leading-relaxed font-medium">Customer requested update on long-term deposits and interest rate revision.</p>
+                  <p className="text-[10px] text-slate-400 mt-3 flex items-center gap-1 font-bold">2 Days Ago</p>
+                </div>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-xs font-bold text-slate-600 mb-1">KYC Sync</p>
+                  <p className="text-xs text-slate-500 font-medium">Identity verification status marked as HIGH FIDELITY.</p>
+                </div>
+                <Button variant="ghost" className="w-full text-xs font-bold text-orange-600 py-4">Show All Context</Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Biometric Registration Modal */}
+      <AnimatePresence>
+        {showBioModal && (
+          <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-md flex items-center justify-center z-[100] p-4">
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-white rounded-[40px] shadow-2xl w-full max-w-xl overflow-hidden border border-white/20"
+            >
+              <div className="p-10 text-center space-y-6">
+                <div>
+                  <h3 className="text-2xl font-black text-slate-900 tracking-tight">Biometric Enrollment</h3>
+                  <p className="text-sm font-medium text-slate-500 mt-2">Linking {customer.name}'s face to Secure Core Vault.</p>
+                </div>
+
+                <div className="aspect-square w-full max-w-[320px] mx-auto relative rounded-[32px] overflow-hidden bg-slate-900 border-4 border-slate-100 shadow-2xl">
+                  {isStreaming ? (
+                    <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover grayscale brightness-110" />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center text-slate-600">
+                      <Camera className="h-12 w-12 opacity-20" />
+                    </div>
+                  )}
+                  {/* Viewfinder Overlay */}
+                  <div className="absolute inset-0 border-[40px] border-black/40 pointer-events-none"></div>
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-64 border-2 border-orange-500/50 rounded-full border-dashed animate-pulse"></div>
+                  <canvas ref={canvasRef} className="hidden" />
+                </div>
+
+                <div className="flex gap-4">
+                  {!isStreaming ? (
+                    <Button variant="primary" className="flex-1 py-4" onClick={startCamera}>
+                      Activate Neural Uplink
+                    </Button>
+                  ) : (
+                    <Button variant="accent" className="flex-1 py-4" onClick={handleFaceRegister} disabled={registering}>
+                      {registering ? <RefreshCw className="animate-spin mr-2" /> : <ShieldCheck className="mr-2" />}
+                      {registering ? 'Processing Signal...' : 'Confirm Bio-Signature'}
+                    </Button>
+                  )}
+                  <Button variant="secondary" className="px-8" onClick={() => { stopCamera(); setShowBioModal(false); }}>Cancel</Button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Standard Portfolio Modal Placeholder */}
+      <AnimatePresence>
+        {showNoteModal && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="bg-white rounded-3xl p-8 max-w-md w-full">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold">Update Portfolio Context</h3>
+                <X className="cursor-pointer" onClick={() => setShowNoteModal(false)} />
+              </div>
+              <div className="space-y-4">
+                <Input label="Context Title" placeholder="EX: Loan Enquiry" />
+                <textarea className="w-full rounded-2xl border border-slate-200 p-4 text-sm" rows={4} placeholder="Detailed notes..."></textarea>
+                <Button variant="primary" className="w-full py-4" onClick={() => setShowNoteModal(false)}>Save to Secure Core</Button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </Layout>
   )
 }

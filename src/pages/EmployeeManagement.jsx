@@ -133,6 +133,48 @@ const EmployeeManagement = () => {
                     </div>
                 </div>
 
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="rounded-2xl p-5 bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-200 text-white relative overflow-hidden group">
+                        <div className="relative z-10">
+                            <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Total Staff</p>
+                            <p className="text-3xl font-black tracking-tight">{employees.length}</p>
+                        </div>
+                        <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+                            <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                        </div>
+                    </div>
+
+                    <div className="rounded-2xl p-5 bg-gradient-to-br from-emerald-500 to-teal-400 shadow-lg shadow-emerald-200 text-white relative overflow-hidden group">
+                        <div className="relative z-10">
+                            <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Active Now</p>
+                            <p className="text-3xl font-black tracking-tight">{employees.filter(e => (e.status || 'Active') === 'Active').length}</p>
+                        </div>
+                        <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+                            <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                        </div>
+                    </div>
+
+                    <div className="rounded-2xl p-5 bg-gradient-to-br from-violet-500 to-purple-600 shadow-lg shadow-violet-200 text-white relative overflow-hidden group">
+                        <div className="relative z-10">
+                            <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Managers</p>
+                            <p className="text-3xl font-black tracking-tight">{employees.filter(e => e.role === 'Manager').length}</p>
+                        </div>
+                        <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+                            <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        </div>
+                    </div>
+
+                    <div className="rounded-2xl p-5 bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-200 text-white relative overflow-hidden group">
+                        <div className="relative z-10">
+                            <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">On Leave</p>
+                            <p className="text-3xl font-black tracking-tight">0</p>
+                        </div>
+                        <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+                            <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        </div>
+                    </div>
+                </div>
+
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-[#9CA3AF]" />
                     <input
@@ -150,12 +192,17 @@ const EmployeeManagement = () => {
                         <p className="mt-4 text-[#5E5E5E]">Loading directory...</p>
                     </div>
                 ) : filteredEmployees.length === 0 ? (
-                    <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm p-12 text-center">
-                        <div className="w-16 h-16 bg-[#F3F4F6] rounded-full flex items-center justify-center mx-auto mb-4">
-                            <User className="h-8 w-8 text-[#9CA3AF]" />
+                    <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl border border-dashed border-slate-300 text-center min-h-[60vh]">
+                        <div className="w-24 h-24 bg-gradient-to-br from-orange-50 to-amber-50 rounded-full flex items-center justify-center mb-6">
+                            <User className="h-10 w-10 text-orange-400" />
                         </div>
-                        <h3 className="text-lg font-bold text-[#1A1A1A]">No employees found</h3>
-                        <p className="text-[#5E5E5E]">Try adjusting your search or add a new employee.</p>
+                        <h3 className="text-2xl font-black text-slate-800 mb-2">No Employees Found</h3>
+                        <p className="text-slate-500 max-w-sm">
+                            We couldn't find any staff members matching your search. Try adjusting terms.
+                        </p>
+                        <button onClick={() => setShowModal(true)} className="mt-6 text-sm font-bold text-orange-600 hover:text-orange-700 hover:underline">
+                            Add New Employee
+                        </button>
                     </div>
                 ) : (
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -163,7 +210,7 @@ const EmployeeManagement = () => {
                             <div key={employee.id} className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm p-6 hover:shadow-md transition-shadow">
                                 <div className="flex items-start justify-between mb-4">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-12 h-12 rounded-full bg-[#3B82F6]/10 flex items-center justify-center text-[#3B82F6] font-bold text-lg">
+                                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-blue-200">
                                             {employee.name.charAt(0)}
                                         </div>
                                         <div>

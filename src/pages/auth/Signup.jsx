@@ -1,10 +1,11 @@
-// Signup page allows administrators to create FaceVault accounts.
 import { Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import axios from 'axios'
 import Input from '../../components/Input'
 import Button from '../../components/Button'
 import { useAuth } from '../../context/AuthContext'
+import { ShieldCheck, UserPlus, CheckCircle2, ChevronRight } from 'lucide-react'
+import { motion } from 'framer-motion'
 
 const Signup = () => {
   const navigate = useNavigate()
@@ -33,30 +34,19 @@ const Signup = () => {
     'Anna Nagar', 'Basin Bridge', 'Broadway', 'Ennore', 'Erukanchery', 'George Town',
     'ICF Colony', 'Jamalia', 'Kathirvedu', 'Kathivakkam', 'Kodungaiyur', 'Korukkupet',
     'Kosapet', 'Lakshmipuram', 'Madhavaram', 'Madhavaram Milk Colony', 'M.K.B. Nagar',
-    'Manali', 'Manali New Town', 'Manjambakkam', 'Mannadi', 'Mathur (Mathur MMDA, Periya Mathur, China Mathur)',
+    'Manali', 'Manali New Town', 'Manjambakkam', 'Mannadi', 'Mathur',
     'North Madras', 'Minjur', 'Moolakadai', 'Naravarikuppam', 'New Washermenpet',
     'Old Washermenpet', 'Otteri', 'Park Town', "Parry's Corner", 'Pattalam', 'Perambur',
     'Periamet', 'Ponniammanmedu', 'Pulianthope', 'Puzhal', 'Red Hills', 'Royapuram',
     'Selavoyal', 'Sembiam', 'Surapet', 'T.V.K. Nagar', 'Tiruvottiyur', 'Tondiarpet',
-    'Vallalar Nagar', 'Villivakkam', 'Vyasarpadi',
     'Adambakkam', 'Adyar', 'Alandur', 'Besant Nagar', 'Chetpet', 'Chromepet',
-    'Egmore', 'Gopalapuram', 'Guindy', 'Hastinapuram', 'Injambakkam', 'Irumbuliyur',
-    'Kadaperi', 'Keelkattalai', 'Kolappakkam', 'Kottivakkam', 'Kovilambakkam',
-    'Madipakkam', 'Mambakkam', 'Medavakkam', 'Mudichur', 'Mylapore', 'Nagalkeni',
+    'Egmore', 'Gopalapuram', 'Guindy', 'Hastinapuram', 'Injambakkam', 'Mudichur', 'Mylapore',
     'Nanganallur', 'Neelankarai', 'Palavakkam', 'Pallavaram', 'Pallikaranai', 'Pammal',
-    'Pazhavanthangal', 'Peerkankaranai', 'Perungalathur', 'Perungudi', 'Pozhichur',
-    'Pudupet', 'Saidapet', 'Selaiyur', 'Sholinganallur', 'Tambaram', 'Taramani',
-    'Teynampet', 'Thiruvanmiyur', 'Thoraipakkam', 'Thousand Lights', 'Triplicane',
-    'T. Nagar', 'Vandalur', 'Varadharajapuram', 'Velachery', 'West Mambalam',
-    'Alapakkam', 'Alwarthirunagar', 'Ambattur', 'Aminjikarai', 'Arumbakkam', 'Ashok Nagar',
-    'Avadi', 'Ayanavaram', 'Ayappakkam', 'CMDA Colony', 'Defence Colony', 'Gerugambakkam',
-    'Iyyapanthangal', 'Karambakkam', 'K.K. Nagar', 'Korattur', 'Kovur', 'Koyambedu',
-    'Kundrathur', 'Maduravoyal', 'Mangadu', 'Mannurpet', 'M.G.R. Garden', 'M.G.R. Nagar',
-    'Mogappair', 'Mowlivakkam', 'Mugalivakkam', 'Nandambakkam', 'Nerkundrum', 'Nesapakkam',
-    'Nolambur', 'Padi', 'Pattabiram', 'Poonamallee', 'Porur', 'Pudur', 'Ramapuram',
-    'Saligramam', 'Sikkarayapuram', 'Thirumangalam', 'Thirumazhisai', 'Thirumullaivayal',
-    'Thirunindravur', 'Thiruverkadu', 'Vadapalani', 'Valasaravakkam', 'Virugambakkam',
-    'Athipattu', 'Gummidipoondi', 'Pazhaverkadu', 'Ponneri',
+    'Saidapet', 'Selaiyur', 'Sholinganallur', 'Tambaram', 'Taramani',
+    'Teynampet', 'Thiruvanmiyur', 'Thoraipakkam', 'Velachery', 'West Mambalam',
+    'Ambattur', 'Aminjikarai', 'Arumbakkam', 'Ashok Nagar', 'Avadi', 'Ayanavaram',
+    'K.K. Nagar', 'Korattur', 'Koyambedu', 'Maduravoyal', 'Mogappair', 'Padi',
+    'Poonamallee', 'Porur', 'Ramapuram', 'Saligramam', 'Vadapalani', 'Virugambakkam',
   ]
 
   const roleOptions = [
@@ -67,19 +57,15 @@ const Signup = () => {
     'Loan Officer',
     'KYC & Compliance Officer',
     'Priority Banking Manager',
-    'ATM & Card Service Officer',
     'IT Support Officer',
-    'Back-Office Operations Staff',
   ]
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-
     if (password !== confirmPassword) {
       alert('Passwords do not match')
       return
     }
-
     setLoading(true)
 
     const branchToSend = branch === 'Chennai' && chennaiArea
@@ -87,7 +73,7 @@ const Signup = () => {
       : branch
 
     try {
-      const response = await axios.post('http://localhost:5000/api/auth/signup', {
+      const response = await axios.post('http://localhost:5000/api/auth/register', {
         fullName,
         email,
         password,
@@ -96,16 +82,17 @@ const Signup = () => {
       })
 
       if (response.data?.success) {
+        const { user, session } = response.data
         const userPayload = {
-          fullName,
-          email,
-          role,
+          id: user?.id,
+          email: user?.email,
+          fullName: fullName,
+          role: role,
           branch: branchToSend,
+          accessToken: session?.access_token,
         }
         login(userPayload)
         navigate('/dashboard')
-      } else {
-        alert(response.data?.message || 'Signup failed')
       }
     } catch (error) {
       alert(error.response?.data?.message || 'Signup failed')
@@ -115,226 +102,174 @@ const Signup = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F0F9FF] via-[#FFF7ED] to-[#F3E8FF] flex items-center justify-center px-4">
-      <div className="w-full max-w-xl">
-        {/* Logo and Brand Section */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-[#3B82F6] to-[#8B5CF6] shadow-xl mb-4">
-            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#3B82F6] to-[#8B5CF6]"></div>
-            </div>
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 relative overflow-hidden font-display py-12">
+      {/* Decorative Background */}
+      <div className="absolute top-0 right-0 w-[700px] h-[700px] bg-orange-500/10 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/2"></div>
+      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-amber-500/10 rounded-full blur-[120px] translate-y-1/2 -translate-x-1/2"></div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-2xl z-10"
+      >
+        {/* Header */}
+        <div className="text-center mb-10">
+          <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-orange-600 shadow-xl shadow-orange-200 mb-6">
+            <ShieldCheck className="h-9 w-9 text-white" />
           </div>
-          <p className="text-xs uppercase tracking-[0.3em] text-[#5E5E5E] font-bold mb-2">FaceVault</p>
-          <h1 className="text-3xl font-bold text-[#1A1A1A] mb-2">Create Account</h1>
-          <p className="text-sm text-[#5E5E5E]">Provision secure access for bank teams</p>
+          <h1 className="text-4xl font-bold tracking-tight text-slate-900 mb-3 text-balance">Initialize Officer Profile</h1>
+          <p className="text-slate-500 font-medium">Register the FaceVault secure monitoring system for your branch</p>
         </div>
 
-        {/* Signup Form Card */}
-        <div className="bg-white rounded-2xl border border-[#F2D7C9] shadow-xl overflow-hidden">
-          <div className="px-8 py-6 bg-gradient-to-r from-[#F3E8FF]/30 to-[#EDE9FE]/30 border-b border-[#F2D7C9]">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#8B5CF6]/20 flex items-center justify-center">
-                <div className="w-5 h-5 rounded-full bg-[#8B5CF6]"></div>
+        {/* Main Card */}
+        <div className="premium-card p-1">
+          <div className="bg-white rounded-[20px] p-8 md:p-12">
+            <div className="flex items-center gap-4 mb-10">
+              <div className="h-12 w-12 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100">
+                <UserPlus className="h-5 w-5 text-orange-600" />
               </div>
               <div>
-                <h2 className="font-bold text-[#1A1A1A]">Admin Registration</h2>
-                <p className="text-xs text-[#5E5E5E]">Create your FaceVault account</p>
+                <h2 className="text-xl font-bold text-slate-900">Agent Onboarding</h2>
+                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Complete system registration</p>
               </div>
             </div>
-          </div>
 
-          <div className="p-8">
-            <form className="space-y-6" onSubmit={handleSubmit}>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <Input
-                    label="Full Name"
-                    placeholder="Enter your full name"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#1A1A1A] mb-2">
-                    Role
-                  </label>
+            <form className="space-y-8" onSubmit={handleSubmit}>
+              {/* Personal Info Grid */}
+              <div className="grid md:grid-cols-2 gap-6">
+                <Input
+                  label="Full Name"
+                  placeholder="Officer name"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+                <div className="space-y-2">
+                  <label className="text-[13px] font-bold text-slate-700 uppercase tracking-wide ml-1">Assigned Role</label>
                   <select
-                    className="w-full px-4 py-3 rounded-lg border border-[#F2D7C9] bg-white text-[#1A1A1A] placeholder-[#5E5E5E] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#8B5CF6] transition-colors duration-200"
+                    className="w-full rounded-xl border border-slate-200 bg-white/50 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all duration-200"
                     required
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
                   >
                     <option value="">Select Role</option>
-                    {roleOptions.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
+                    {roleOptions.map((r) => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </div>
               </div>
-              
-              <div>
-                <Input
-                  label="Email Address"
-                  type="email"
-                  placeholder="your.email@facevault.ai"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-[#1A1A1A] mb-2">
-                  Branch (Tamil Nadu District)
-                </label>
-                <select
-                  className="w-full px-4 py-3 rounded-lg border border-[#F2D7C9] bg-white text-[#1A1A1A] placeholder-[#5E5E5E] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#8B5CF6] transition-colors duration-200"
-                  required
-                  value={branch}
-                  onChange={(e) => {
-                    setBranch(e.target.value)
-                    setChennaiArea('')
-                  }}
-                >
-                  <option value="">Select Branch</option>
-                  {tamilNaduDistricts.map((district) => (
-                    <option key={district} value={district}>
-                      {district}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Input
+                label="Official Identity (Email)"
+                type="email"
+                placeholder="officer@facevault.ai"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
 
-              {branch === 'Chennai' && (
-                <div>
-                  <label className="block text-sm font-medium text-[#1A1A1A] mb-2">
-                    Chennai Branch Area
-                  </label>
+              {/* Branch Selection */}
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="text-[13px] font-bold text-slate-700 uppercase tracking-wide ml-1">Branch District</label>
                   <select
-                    className="w-full px-4 py-3 rounded-lg border border-[#F2D7C9] bg-white text-[#1A1A1A] placeholder-[#5E5E5E] focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/20 focus:border-[#8B5CF6] transition-colors duration-200"
+                    className="w-full rounded-xl border border-slate-200 bg-white/50 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all duration-200"
                     required
-                    value={chennaiArea}
-                    onChange={(e) => setChennaiArea(e.target.value)}
+                    value={branch}
+                    onChange={(e) => {
+                      setBranch(e.target.value)
+                      setChennaiArea('')
+                    }}
                   >
-                    <option value="">Select Chennai Area</option>
-                    {chennaiAreas.map((area) => (
-                      <option key={area} value={area}>
-                        {area}
-                      </option>
-                    ))}
+                    <option value="">Select District</option>
+                    {tamilNaduDistricts.map((d) => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </div>
-              )}
-              
-              <div>
+
+                {branch === 'Chennai' && (
+                  <div className="space-y-2">
+                    <label className="text-[13px] font-bold text-slate-700 uppercase tracking-wide ml-1">Chennai Area Log</label>
+                    <select
+                      className="w-full rounded-xl border border-slate-200 bg-white/50 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 transition-all duration-200"
+                      required
+                      value={chennaiArea}
+                      onChange={(e) => setChennaiArea(e.target.value)}
+                    >
+                      <option value="">Select Area</option>
+                      {chennaiAreas.map((a) => <option key={a} value={a}>{a}</option>)}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Password Group */}
+              <div className="grid md:grid-cols-2 gap-6">
                 <Input
-                  label="Password"
+                  label="Access Key"
                   type="password"
-                  placeholder="Create a secure password"
+                  placeholder="Minimum 8 characters"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-              </div>
-              
-              <div>
                 <Input
-                  label="Confirm Password"
+                  label="Verify Access Key"
                   type="password"
-                  placeholder="Confirm your secure password"
+                  placeholder="Confirm password"
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
               </div>
 
-              <div className="p-4 rounded-lg bg-[#F3F4F6] border border-[#F2D7C9]">
-                <p className="text-xs text-[#5E5E5E] mb-2">Password requirements:</p>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs text-[#5E5E5E]">
-                    <div className="w-2 h-2 rounded-full bg-[#10B981]"></div>
-                    <span>At least 8 characters</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-[#5E5E5E]">
-                    <div className="w-2 h-2 rounded-full bg-[#10B981]"></div>
-                    <span>Contains uppercase and lowercase</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-[#5E5E5E]">
-                    <div className="w-2 h-2 rounded-full bg-[#10B981]"></div>
-                    <span>Includes numbers and special characters</span>
-                  </div>
+              {/* Requirements & Consent */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  Security Checksum
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    '8+ Characters',
+                    'Complex String',
+                    'AES-256 Lock',
+                    'Biometric Ready'
+                  ].map((req, i) => (
+                    <div key={i} className="flex items-center gap-2 text-[11px] font-medium text-slate-500">
+                      <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+                      <span>{req}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <input type="checkbox" className="w-4 h-4 rounded border-[#F2D7C9] text-[#8B5CF6] focus:ring-[#8B5CF6]/20" />
-                <span className="text-sm text-[#5E5E5E]">
-                  I agree to the{' '}
-                  <button type="button" className="text-[#8B5CF6] font-medium hover:text-[#7C3AED]">
-                    Terms of Service
-                  </button>{' '}
-                  and{' '}
-                  <button type="button" className="text-[#8B5CF6] font-medium hover:text-[#7C3AED]">
-                    Privacy Policy
-                  </button>
+              <div className="flex items-start gap-3 px-1">
+                <input type="checkbox" className="mt-1 w-4.5 h-4.5 rounded-lg border-slate-200 text-orange-600 focus:ring-orange-500/20" required />
+                <span className="text-xs font-medium text-slate-500 leading-relaxed">
+                  I understand this is a restricted financial monitoring environment and agree to the
+                  <button type="button" className="text-orange-600 font-bold hover:underline mx-1">Privacy Protocol</button>
+                  and
+                  <button type="button" className="text-orange-600 font-bold hover:underline ml-1">Operational Mandate</button>.
                 </span>
               </div>
 
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#6D28D9] text-white font-semibold py-4 rounded-xl shadow-lg transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-70 disabled:cursor-not-allowed"
-              >
-                {loading ? 'Creating Account...' : 'Create Account'}
+              <Button type="submit" disabled={loading} className="w-full py-4 text-base relative group overflow-hidden">
+                <span className="relative z-10 flex items-center justify-center gap-2">
+                  {loading ? 'Processing Protocol...' : 'Create Secure Profile'}
+                  <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                </span>
+                <div className="absolute inset-0 bg-gradient-to-r from-orange-700 to-orange-600 transition-transform -translate-x-full group-hover:translate-x-0"></div>
               </Button>
             </form>
-
-            <div className="mt-6 pt-6 border-t border-[#F2D7C9] bg-gradient-to-r from-[#D1FAE5]/20 to-[#DBEAFE]/20 rounded-lg">
-              <div className="text-center">
-                <div className="flex items-center justify-center gap-2 mb-2">
-                  <div className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse"></div>
-                  <p className="text-sm font-medium text-[#10B981]">Account creation successful</p>
-                  <div className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse"></div>
-                </div>
-                <p className="text-xs text-[#5E5E5E]">You&apos;ll receive a confirmation email shortly</p>
-              </div>
-            </div>
           </div>
         </div>
 
-        {/* Sign In Link */}
-        <div className="text-center mt-8">
-          <div className="inline-flex items-center gap-2 px-6 py-3 bg-white/60 backdrop-blur-sm rounded-full border border-white/40 shadow-sm">
-            <p className="text-sm text-[#5E5E5E]">
-              Already have credentials?{' '}
-            </p>
-            <Link to="/login" className="text-[#8B5CF6] font-bold hover:text-[#7C3AED] transition-colors duration-200">
-              Sign in here
-            </Link>
-          </div>
+        {/* Footer Link */}
+        <div className="text-center mt-10">
+          <p className="text-slate-500 font-medium tracking-tight">
+            Already verified?{' '}
+            <Link to="/login" className="text-orange-600 font-bold hover:underline">Access Secure Core</Link>
+          </p>
         </div>
-
-        {/* Security Badges */}
-        <div className="text-center mt-8">
-          <div className="inline-flex items-center gap-6 px-6 py-3 bg-white/40 backdrop-blur-sm rounded-full border border-white/30">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-[#10B981] shadow-sm"></div>
-              <span className="text-xs font-medium text-[#5E5E5E]">SOC 2 Compliant</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-[#8B5CF6] shadow-sm"></div>
-              <span className="text-xs font-medium text-[#5E5E5E]">GDPR Ready</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-[#F59E0B] shadow-sm"></div>
-              <span className="text-xs font-medium text-[#5E5E5E]">ISO 27001</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      </motion.div>
     </div>
   )
 }

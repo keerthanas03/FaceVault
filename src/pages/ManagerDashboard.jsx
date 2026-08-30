@@ -140,38 +140,50 @@ const ManagerDashboard = () => {
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
-          {data.kpis.map((kpi) => (
-            <div key={kpi.title} className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-[#F2D7C9] bg-gradient-to-r from-[#F3F4F6]/30 to-[#E5E7EB]/30">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-[#1A1A1A]">{kpi.title}</h3>
-                  <div className="w-8 h-8 rounded-lg" style={{ backgroundColor: `${kpi.color}20` }}>
-                    <div className="w-full h-full flex items-center justify-center">
-                      <div className="w-4 h-4 rounded-full" style={{ backgroundColor: kpi.color }}></div>
-                    </div>
+          {data.kpis.map((kpi, index) => {
+            const gradients = [
+              'from-blue-500 to-cyan-400',
+              'from-violet-500 to-fuchsia-500',
+              'from-emerald-500 to-teal-400'
+            ]
+            const shadows = [
+              'shadow-blue-200',
+              'shadow-violet-200',
+              'shadow-emerald-200'
+            ]
+            const icons = [
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18"></path><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"></path></svg>,
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>,
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            ]
+
+            return (
+              <div key={kpi.title} className={`rounded-2xl p-6 bg-gradient-to-br ${gradients[index % 3]} shadow-lg ${shadows[index % 3]} text-white relative overflow-hidden group`}>
+                <div className="relative z-10">
+                  <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">{kpi.title}</p>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-4xl font-black tracking-tight">{kpi.value}</span>
+                    <span className="text-sm font-bold bg-white/20 px-2 py-0.5 rounded-full">{kpi.trend}</span>
                   </div>
+                  <p className="text-xs text-white/80 mt-2 font-medium">{kpi.detail}</p>
+                </div>
+                <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+                  {icons[index % 3]}
                 </div>
               </div>
-              <div className="p-6">
-                <div className="flex items-baseline justify-between mb-2">
-                  <span className="text-3xl font-bold" style={{ color: kpi.color }}>{kpi.value}</span>
-                  <span className="text-sm font-semibold text-[#10B981]">{kpi.trend}</span>
-                </div>
-                <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">{kpi.detail}</p>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
 
         <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#F2D7C9] bg-gradient-to-r from-[#DBEAFE]/30 to-[#E0E7FF]/30">
+          <div className="px-6 py-4 border-b border-indigo-100 bg-gradient-to-r from-indigo-500 to-purple-600 text-white">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#3B82F6]/20 flex items-center justify-center">
-                <div className="w-5 h-5 rounded-full bg-[#3B82F6]"></div>
+              <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
               </div>
               <div>
-                <h3 className="font-bold text-[#1A1A1A]">Branch Performance</h3>
-                <p className="text-xs text-[#5E5E5E]">Comparative metrics across locations</p>
+                <h3 className="font-bold text-lg">Branch Performance</h3>
+                <p className="text-xs text-indigo-100 opacity-90">Comparative metrics across locations</p>
               </div>
             </div>
           </div>

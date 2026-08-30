@@ -9,10 +9,10 @@ import { X } from 'lucide-react'
 
 const getPriorityColor = (priority) => {
   const colors = {
-    'Critical': { bg: '#FEE2E2', text: '#DC2626', border: '#DC2626' },
-    'High': { bg: '#FEF3C7', text: '#F59E0B', border: '#F59E0B' },
-    'Medium': { bg: '#DBEAFE', text: '#3B82F6', border: '#3B82F6' },
-    'Low': { bg: '#E5E7EB', text: '#6B7280', border: '#6B7280' },
+    'Critical': { bg: '#FFF1F2', text: '#E11D48', border: '#FFE4E6' },
+    'High': { bg: '#FFF7ED', text: '#EA580C', border: '#FFEDD5' },
+    'Medium': { bg: '#FEF3C7', text: '#D97706', border: '#FEF3C7' },
+    'Low': { bg: '#F8FAFC', text: '#64748B', border: '#E2E8F0' },
   }
   return colors[priority] || { bg: '#E5E7EB', text: '#6B7280', border: '#6B7280' }
 }
@@ -57,6 +57,7 @@ const IssuesManagement = () => {
         params: {
           branch: user?.branch || undefined,
         },
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
       })
 
       if (response.data?.success && Array.isArray(response.data.issues)) {
@@ -78,7 +79,9 @@ const IssuesManagement = () => {
         status: 'Open'
       }
 
-      const response = await axios.post('http://localhost:5000/api/issues-management', issueData)
+      const response = await axios.post('http://localhost:5000/api/issues-management', issueData, {
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
+      })
 
       if (response.data?.success) {
         // Refresh the list
@@ -123,21 +126,47 @@ const IssuesManagement = () => {
             <span className="text-xs text-[#5E5E5E]">Last updated: 1 min ago</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="text-center p-4 rounded-lg bg-[#FEE2E2]/30 border border-[#FEE2E2]/50">
-              <p className="text-2xl font-bold text-[#EF4444]">{openIssues}</p>
-              <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">Open Issues</p>
+            <div className="rounded-2xl p-5 bg-gradient-to-br from-rose-500 to-red-600 shadow-lg shadow-rose-200 text-white relative overflow-hidden group">
+              <div className="relative z-10">
+                <div className="flex justify-between items-start mb-2">
+                  <p className="text-[11px] font-black uppercase tracking-widest opacity-80">Open Issues</p>
+                  <div className="w-2 h-2 rounded-full bg-white animate-pulse"></div>
+                </div>
+                <p className="text-3xl font-black tracking-tight">{openIssues}</p>
+              </div>
+              <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+                <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              </div>
             </div>
-            <div className="text-center p-4 rounded-lg bg-[#FEF3C7]/30 border border-[#FEF3C7]/50">
-              <p className="text-2xl font-bold text-[#F59E0B]">{inProgress}</p>
-              <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">In Progress</p>
+
+            <div className="rounded-2xl p-5 bg-gradient-to-br from-orange-400 to-amber-500 shadow-lg shadow-orange-200 text-white relative overflow-hidden group">
+              <div className="relative z-10">
+                <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">In Progress</p>
+                <p className="text-3xl font-black tracking-tight">{inProgress}</p>
+              </div>
+              <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+                <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
+              </div>
             </div>
-            <div className="text-center p-4 rounded-lg bg-[#D1FAE5]/30 border border-[#D1FAE5]/50">
-              <p className="text-2xl font-bold text-[#10B981]">{resolvedToday}</p>
-              <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">Resolved Today</p>
+
+            <div className="rounded-2xl p-5 bg-gradient-to-br from-teal-400 to-emerald-500 shadow-lg shadow-teal-200 text-white relative overflow-hidden group">
+              <div className="relative z-10">
+                <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Resolved</p>
+                <p className="text-3xl font-black tracking-tight">{resolvedToday}</p>
+              </div>
+              <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+                <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              </div>
             </div>
-            <div className="text-center p-4 rounded-lg bg-[#DBEAFE]/30 border border-[#DBEAFE]/50">
-              <p className="text-2xl font-bold text-[#3B82F6]">{slaCompliance}%</p>
-              <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">SLA Compliance</p>
+
+            <div className="rounded-2xl p-5 bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-200 text-white relative overflow-hidden group">
+              <div className="relative z-10">
+                <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Compliance</p>
+                <p className="text-3xl font-black tracking-tight">{slaCompliance}%</p>
+              </div>
+              <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+                <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              </div>
             </div>
           </div>
         </div>
@@ -214,8 +243,8 @@ const IssuesManagement = () => {
                       type="button"
                       onClick={() => setNewIssue({ ...newIssue, department: dept })}
                       className={`px-3 py-2 text-sm font-medium rounded-lg border transition-all duration-200 ${newIssue.department === dept
-                          ? 'bg-[#EF4444] text-white border-[#EF4444]'
-                          : 'bg-white text-[#5E5E5E] border-[#F2D7C9] hover:bg-[#F3F4F6]'
+                        ? 'bg-[#EF4444] text-white border-[#EF4444]'
+                        : 'bg-white text-[#5E5E5E] border-[#F2D7C9] hover:bg-[#F3F4F6]'
                         }`}
                     >
                       {dept}
@@ -243,8 +272,8 @@ const IssuesManagement = () => {
                         type="button"
                         onClick={() => setNewIssue({ ...newIssue, priority })}
                         className={`px-3 py-2 text-xs font-semibold rounded-full border transition-all duration-200 ${newIssue.priority === priority
-                            ? ''
-                            : 'opacity-50 hover:opacity-100'
+                          ? ''
+                          : 'opacity-50 hover:opacity-100'
                           }`}
                         style={{
                           backgroundColor: newIssue.priority === priority ? colors.bg : 'white',

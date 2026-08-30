@@ -53,7 +53,8 @@ const ProfileSettings = () => {
 
       try {
         const response = await axios.get('http://localhost:5000/api/profile', {
-          params: { email: user.email }
+          params: { email: user.email },
+          headers: { Authorization: `Bearer ${user?.accessToken}` }
         })
 
         if (response.data?.success) {
@@ -67,6 +68,12 @@ const ProfileSettings = () => {
 
           if (profileData.preferences) {
             setPreferences(profileData.preferences)
+          }
+
+          // SYNC: If the database name differs from the session name, update the session immediately
+          // This ensures the Sidebar/Header updates to "Keerthana" as soon as this page loads
+          if (profileData.full_name && profileData.full_name !== user?.fullName) {
+            login({ ...user, fullName: profileData.full_name })
           }
         }
       } catch (error) {
@@ -93,6 +100,8 @@ const ProfileSettings = () => {
       const response = await axios.put('http://localhost:5000/api/profile', {
         email: user.email,
         full_name: profile.full_name
+      }, {
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
       })
 
       if (response.data?.success) {
@@ -131,6 +140,8 @@ const ProfileSettings = () => {
         email: user.email,
         currentPassword: passwords.currentPassword,
         newPassword: passwords.newPassword
+      }, {
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
       })
 
       if (response.data?.success) {
@@ -153,6 +164,8 @@ const ProfileSettings = () => {
       await axios.put('http://localhost:5000/api/profile/preferences', {
         email: user.email,
         preferences: newPreferences
+      }, {
+        headers: { Authorization: `Bearer ${user?.accessToken}` }
       })
     } catch (error) {
       console.error('Failed to update preferences:', error)
@@ -222,27 +235,28 @@ const ProfileSettings = () => {
 
         <div className="grid gap-8 lg:grid-cols-2">
           <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#F2D7C9] bg-gradient-to-r from-[#DBEAFE]/30 to-[#E0E7FF]/30">
+            <div className="px-6 py-4 border-b border-indigo-100 bg-gradient-to-r from-blue-500 to-indigo-600 text-white">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#3B82F6]/20 flex items-center justify-center">
-                  <User className="h-5 w-5 text-[#3B82F6]" />
+                <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
+                  <User className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#1A1A1A]">Personal Details</h3>
-                  <p className="text-xs text-[#5E5E5E]">Update your visible profile information</p>
+                  <h3 className="font-bold text-lg">Personal Details</h3>
+                  <p className="text-xs text-blue-100 opacity-90">Update your visible profile information</p>
                 </div>
               </div>
             </div>
 
             <form onSubmit={handleProfileUpdate} className="p-6 space-y-6">
-              <div className="flex items-center gap-4 p-4 rounded-lg bg-[#F3F4F6]">
-                <div className="w-16 h-16 rounded-full bg-[#3B82F6]/20 flex items-center justify-center">
-                  <span className="text-xl font-bold text-[#3B82F6]">{getInitials()}</span>
+              <div className="flex items-center gap-4 p-6 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white shadow-lg shadow-violet-200 relative overflow-hidden">
+                <div className="absolute top-0 right-0 p-16 bg-white/10 rounded-bl-full -mr-8 -mt-8"></div>
+                <div className="w-16 h-16 rounded-full bg-white text-violet-600 flex items-center justify-center border-4 border-white/30 shadow-inner z-10">
+                  <span className="text-xl font-black">{getInitials()}</span>
                 </div>
-                <div>
-                  <p className="font-medium text-[#1A1A1A]">{profile.full_name || 'User'}</p>
-                  <p className="text-sm text-[#5E5E5E]">{profile.role || 'Employee'}</p>
-                  <p className="text-xs text-[#5E5E5E]">{profile.email}</p>
+                <div className="z-10">
+                  <p className="font-bold text-lg leading-tight">{profile.full_name || 'User'}</p>
+                  <p className="text-sm text-violet-100 font-medium">{profile.role || 'Employee'}</p>
+                  <p className="text-xs text-violet-200 mt-0.5 opacity-80">{profile.email}</p>
                 </div>
               </div>
 
@@ -282,14 +296,14 @@ const ProfileSettings = () => {
           </div>
 
           <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#F2D7C9] bg-gradient-to-r from-[#FEE2E2]/30 to-[#FECACA]/30">
+            <div className="px-6 py-4 border-b border-rose-100 bg-gradient-to-r from-rose-500 to-red-600 text-white">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#EF4444]/20 flex items-center justify-center">
-                  <Lock className="h-5 w-5 text-[#EF4444]" />
+                <div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
+                  <Lock className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#1A1A1A]">Security Settings</h3>
-                  <p className="text-xs text-[#5E5E5E]">Manage your password and security preferences</p>
+                  <h3 className="font-bold text-lg">Security Settings</h3>
+                  <p className="text-xs text-rose-100 opacity-90">Manage your password and security preferences</p>
                 </div>
               </div>
             </div>

@@ -65,3 +65,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Agent and temporary files
+.agent/
+*.log
+backend/out.txt
+backend/server_out.log
+node_modules/
+backend/node_modules/
+

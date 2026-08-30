@@ -4,16 +4,18 @@ import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 
 const Layout = ({ title, subtitle, children }) => (
-  <div className="min-h-screen bg-[#FFF7ED] text-[#1A1A1A]">
-    <div className="flex">
-      <Sidebar />
-      <div className="flex-1">
-        <div className="max-w-7xl mx-auto p-6 space-y-6">
+  <div className="flex min-h-screen">
+    <Sidebar />
+    <main className="flex-1 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 overflow-y-auto px-6 py-4 custom-scrollbar">
+        <div className="max-w-[1600px] mx-auto space-y-8 pb-12">
           <Topbar title={title} subtitle={subtitle} />
-          {children}
+          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {children}
+          </div>
         </div>
       </div>
-    </div>
+    </main>
   </div>
 )
 

@@ -126,48 +126,46 @@ const VisitHistory = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-2xl font-bold text-[#10B981]">{totalVisits}</p>
-                <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">Total Visits</p>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-[#D1FAE5] flex items-center justify-center">
-                <div className="w-4 h-4 rounded-full bg-[#10B981]"></div>
-              </div>
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-emerald-400 to-teal-500 shadow-lg shadow-emerald-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Total Visits</p>
+              <p className="text-3xl font-black tracking-tight">{totalVisits}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
             </div>
           </div>
-          <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-2xl font-bold text-[#3B82F6]">{avgConfidence}%</p>
-                <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">Avg Confidence</p>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-[#DBEAFE] flex items-center justify-center">
-                <div className="w-4 h-4 rounded-full bg-[#3B82F6]"></div>
-              </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Avg Confidence</p>
+              <p className="text-3xl font-black tracking-tight">{avgConfidence}%</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
             </div>
           </div>
-          <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-2xl font-bold text-[#8B5CF6]">{uniqueBranches}</p>
-                <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">Active Branches</p>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-[#F3E8FF] flex items-center justify-center">
-                <div className="w-4 h-4 rounded-full bg-[#8B5CF6]"></div>
-              </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-violet-500 to-purple-600 shadow-lg shadow-violet-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Active Branches</p>
+              <p className="text-3xl font-black tracking-tight">{uniqueBranches}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18"></path><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"></path></svg>
             </div>
           </div>
-          <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-2xl font-bold text-[#F59E0B]">{pendingCount}</p>
-                <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">Pending</p>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <div className="flex justify-between items-start mb-2">
+                <p className="text-[11px] font-black uppercase tracking-widest opacity-80">Pending</p>
+                <div className="w-2 h-2 rounded-full bg-white animate-pulse"></div>
               </div>
-              <div className="w-10 h-10 rounded-full bg-[#FEF3C7] flex items-center justify-center">
-                <div className="w-4 h-4 rounded-full bg-[#F59E0B] animate-pulse"></div>
-              </div>
+              <p className="text-3xl font-black tracking-tight">{pendingCount}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
             </div>
           </div>
         </div>

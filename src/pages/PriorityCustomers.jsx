@@ -18,20 +18,20 @@ const columns = [
 
 const getSegmentColor = (segment) => {
   const colors = {
-    'VIP': { bg: '#F3E8FF', text: '#8B5CF6', border: '#8B5CF6' },
-    'Elderly': { bg: '#DBEAFE', text: '#3B82F6', border: '#3B82F6' },
-    'HNW': { bg: '#D1FAE5', text: '#10B981', border: '#10B981' },
-    'Irritated': { bg: '#FED7AA', text: '#F97316', border: '#F97316' },
+    'VIP': { bg: '#FFF7ED', text: '#EA580C', border: '#FFEDD5' },
+    'Elderly': { bg: '#FEF3C7', text: '#D97706', border: '#FEF3C7' },
+    'HNW': { bg: '#ECFDF5', text: '#059669', border: '#D1FAE5' },
+    'Irritated': { bg: '#FFF1F2', text: '#E11D48', border: '#FFE4E6' },
   }
   return colors[segment] || { bg: '#F3F4F6', text: '#6B7280', border: '#6B7280' }
 }
 
 const getStatusColor = (status) => {
   const colors = {
-    'VIP Concierge': { bg: '#EDE9FE', text: '#8B5CF6', border: '#8B5CF6' },
-    'Needs Escort': { bg: '#DBEAFE', text: '#3B82F6', border: '#3B82F6' },
-    'Review Needed': { bg: '#D1FAE5', text: '#10B981', border: '#10B981' },
-    'Needs Resolution': { bg: '#FED7AA', text: '#F97316', border: '#F97316' },
+    'VIP Concierge': { bg: '#FFF7ED', text: '#EA580C', border: '#FFEDD5' },
+    'Needs Escort': { bg: '#FEF3C7', text: '#D97706', border: '#FEF3C7' },
+    'Review Needed': { bg: '#ECFDF5', text: '#059669', border: '#D1FAE5' },
+    'Needs Resolution': { bg: '#FFF1F2', text: '#E11D48', border: '#FFE4E6' },
   }
   return colors[status] || { bg: '#F3F4F6', text: '#6B7280', border: '#6B7280' }
 }
@@ -105,6 +105,52 @@ const PriorityCustomers = () => {
           <Button variant="primary" onClick={() => setShowModal(true)}>Add Priority Customer</Button>
         </div>
 
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-lg shadow-violet-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Total Priority</p>
+              <p className="text-3xl font-black tracking-tight">{rows.length}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-amber-400 to-yellow-600 shadow-lg shadow-amber-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">VIP & HNW</p>
+              <p className="text-3xl font-black tracking-tight">{rows.filter(r => r.segment === 'VIP' || r.segment === 'HNW').length}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-rose-500 to-pink-600 shadow-lg shadow-rose-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <div className="flex justify-between items-start mb-2">
+                <p className="text-[11px] font-black uppercase tracking-widest opacity-80">Attention Needed</p>
+                <div className="w-2 h-2 rounded-full bg-white animate-pulse"></div>
+              </div>
+              <p className="text-3xl font-black tracking-tight">{rows.filter(r => r.segment === 'Irritated' || r.status === 'Needs Resolution').length}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-blue-400 to-cyan-500 shadow-lg shadow-blue-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Assisted Services</p>
+              <p className="text-3xl font-black tracking-tight">{rows.filter(r => r.status === 'Needs Escort' || r.status === 'VIP Concierge').length}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+            </div>
+          </div>
+        </div>
+
         <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-[#F2D7C9] bg-[#FFF7ED]/30">
             <div className="flex items-center justify-between">
@@ -116,7 +162,7 @@ const PriorityCustomers = () => {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-[#FFF1DF]">
+                <tr className="bg-orange-50/50">
                   {columns.map((column) => (
                     <th key={column.key} className="px-6 py-4 text-left text-xs font-bold text-[#1A1A1A] uppercase tracking-wider">
                       {column.label}
@@ -145,8 +191,8 @@ const PriorityCustomers = () => {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center">
-                          <div className="h-10 w-10 rounded-full bg-[#FF8C00]/20 flex items-center justify-center mr-3">
-                            <span className="text-sm font-bold text-[#FF8C00]">
+                          <div className="h-10 w-10 rounded-xl bg-orange-600 shadow-lg shadow-orange-100 flex items-center justify-center mr-3">
+                            <span className="text-sm font-bold text-white uppercase">
                               {row.customer.split(' ').map(n => n[0]).join('')}
                             </span>
                           </div>

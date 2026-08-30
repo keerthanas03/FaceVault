@@ -6,116 +6,104 @@ import Button from '../components/Button'
 import { useAuth } from '../context/AuthContext'
 import { X } from 'lucide-react'
 
-const CustomerAnalytics = () => {
-  const [analyticsCards, setAnalyticsCards] = useState([])
-  const [summary, setSummary] = useState({
-    totalVisitors: 0,
-    satisfactionRate: 0,
-    avgWaitTime: '0m',
-    vipToday: 0
-  })
+const CustomerAnalytics = ({ embedded = false }) => {
   const [showInsights, setShowInsights] = useState(false)
   const [insights, setInsights] = useState([])
   const [generatingInsights, setGeneratingInsights] = useState(false)
-  const { user } = useAuth()
 
-  useEffect(() => {
-    fetchAnalytics()
-  }, [user?.branch])
-
-  const fetchAnalytics = async () => {
-    try {
-      const response = await axios.get('http://localhost:5000/api/customer-analytics', {
-        params: {
-          branch: user?.branch || undefined,
-        },
-      })
-
-      if (response.data?.success && Array.isArray(response.data.analytics)) {
-        setAnalyticsCards(response.data.analytics)
-      }
-
-      if (response.data?.summary) {
-        setSummary(response.data.summary)
-      }
-    } catch (_) {
-      // keep empty state on error
+  const analyticsCards = [
+    {
+      title: 'Visitor Traffic',
+      description: 'Daily footfall analysis',
+      color: '#3B82F6',
+      icon: '📊',
+      data: '2,840',
+      bgGradient: 'from-blue-50 to-indigo-50'
+    },
+    {
+      title: 'Wait Time Analysis',
+      description: 'Average service duration',
+      color: '#8B5CF6',
+      icon: '⏱️',
+      data: '12m 45s',
+      bgGradient: 'from-purple-50 to-violet-50'
+    },
+    {
+      title: 'Customer Satisfaction',
+      description: 'Sentiment score overview',
+      color: '#10B981',
+      icon: '😊',
+      data: '94.2%',
+      bgGradient: 'from-emerald-50 to-teal-50'
+    },
+    {
+      title: 'Peak Hours',
+      description: 'High activity periods',
+      color: '#F59E0B',
+      icon: '🔥',
+      data: '11AM - 2PM',
+      bgGradient: 'from-amber-50 to-orange-50'
     }
+  ]
+
+  const summary = {
+    totalVisitors: 12540,
+    satisfactionRate: 94,
+    avgWaitTime: '12:45',
+    vipToday: 28
   }
 
   const handleExportReport = () => {
-    if (analyticsCards.length === 0) {
-      alert('No data to export')
-      return
-    }
-
-    // Create report
-    const report = {
-      generated_at: new Date().toISOString(),
+    const reportData = {
+      timestamp: new Date().toISOString(),
       summary,
-      analytics: analyticsCards.map(card => ({
-        category: card.title,
-        description: card.description,
-        key_metric: card.data
-      }))
+      metrics: analyticsCards.map(c => ({ title: c.title, value: c.data }))
     }
-
-    const dataStr = JSON.stringify(report, null, 2)
-    const dataBlob = new Blob([dataStr], { type: 'application/json' })
-    const url = URL.createObjectURL(dataBlob)
+    const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `customer_analytics_${new Date().toISOString().split('T')[0]}.json`
+    link.download = `analytics_report_${new Date().toISOString().split('T')[0]}.json`
     link.click()
     URL.revokeObjectURL(url)
   }
 
   const handleGenerateInsights = () => {
     setGeneratingInsights(true)
-
-    // Simulate AI-generated insights
     setTimeout(() => {
-      const generatedInsights = [
+      setInsights([
         {
-          title: 'Peak Traffic Alert',
-          message: 'Expect 25% higher footfall tomorrow between 10 AM - 12 PM based on historical trends.',
-          type: 'alert'
+          type: 'success',
+          title: 'Traffic Growth',
+          message: 'Visitor numbers are up 12% compared to last week, primarily in the morning sessions.'
         },
         {
-          title: 'VIP Engagement',
-          message: 'VIP customer visits have increased by 15% this week. Consider assigning dedicated staff.',
-          type: 'success'
+          type: 'info',
+          title: 'Staffing Tip',
+          message: 'Consider increasing staff count between 11:00 AM and 1:30 PM to reduce wait times.'
         },
         {
-          title: 'Wait Time Optimization',
-          message: 'Average wait time spikes to 12 mins on Fridays. Increasing desk staff by 1 could reduce this to 5 mins.',
-          type: 'warning'
-        },
-        {
-          title: 'Customer Sentiment',
-          message: 'Post-visit surveys indicate "Staff Friendliness" is the top driver for satisfaction scores this month.',
-          type: 'info'
+          type: 'warning',
+          title: 'Data Inconsistency',
+          message: 'Minor discrepancy detected in evening satisfaction scores. Review feedback forms.'
         }
-      ]
-
-      setInsights(generatedInsights)
+      ])
       setGeneratingInsights(false)
       setShowInsights(true)
     }, 1500)
   }
 
   const getInsightColor = (type) => {
-    const colors = {
-      'success': { bg: '#D1FAE5', text: '#10B981', border: '#10B981' },
-      'warning': { bg: '#FEF3C7', text: '#F59E0B', border: '#F59E0B' },
-      'alert': { bg: '#FEE2E2', text: '#DC2626', border: '#DC2626' },
-      'info': { bg: '#DBEAFE', text: '#3B82F6', border: '#3B82F6' },
+    switch (type) {
+      case 'success': return { bg: '#D1FAE5', border: '#10B981', text: '#059669' }
+      case 'warning': return { bg: '#FEF3C7', border: '#D97706', text: '#B45309' }
+      case 'info': return { bg: '#DBEAFE', border: '#2563EB', text: '#1D4ED8' }
+      default: return { bg: '#F3F4F6', border: '#9CA3AF', text: '#4B5563' }
     }
-    return colors[type] || colors.info
   }
 
-  return (
-    <Layout title="Customer Analytics">
+  const content = (
+    <>
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <div>
@@ -199,27 +187,48 @@ const CustomerAnalytics = () => {
           ))}
         </div>
 
-        <div className="bg-white rounded-xl border border-[#F2D7C9] shadow-sm p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="font-bold text-[#1A1A1A]">Summary Insights</h3>
-            <span className="text-xs text-[#5E5E5E]">Updated 5 mins ago</span>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-bold text-[#1A1A1A] text-lg">Summary Insights</h3>
+          <span className="text-xs text-[#5E5E5E]">Updated 5 mins ago</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-blue-500 to-cyan-400 shadow-lg shadow-blue-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Total Visitors</p>
+              <p className="text-3xl font-black tracking-tight">{summary.totalVisitors.toLocaleString()}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="text-center p-4 rounded-lg bg-[#DBEAFE]/30">
-              <p className="text-2xl font-bold text-[#3B82F6]">{summary.totalVisitors.toLocaleString()}</p>
-              <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">Total Visitors</p>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-violet-500 to-fuchsia-500 shadow-lg shadow-violet-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Satisfaction Rate</p>
+              <p className="text-3xl font-black tracking-tight">{summary.satisfactionRate}%</p>
             </div>
-            <div className="text-center p-4 rounded-lg bg-[#F3E8FF]/30">
-              <p className="text-2xl font-bold text-[#8B5CF6]">{summary.satisfactionRate}%</p>
-              <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">Satisfaction Rate</p>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             </div>
-            <div className="text-center p-4 rounded-lg bg-[#D1FAE5]/30">
-              <p className="text-2xl font-bold text-[#10B981]">{summary.avgWaitTime}</p>
-              <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">Avg Wait Time</p>
+          </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-emerald-500 to-teal-400 shadow-lg shadow-emerald-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">Avg Wait Time</p>
+              <p className="text-3xl font-black tracking-tight">{summary.avgWaitTime}</p>
             </div>
-            <div className="text-center p-4 rounded-lg bg-[#FEF3C7]/30">
-              <p className="text-2xl font-bold text-[#F59E0B]">{summary.vipToday}</p>
-              <p className="text-xs text-[#5E5E5E] uppercase tracking-wider">VIP Today</p>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-2 translate-y-2 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </div>
+          </div>
+
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-200 text-white relative overflow-hidden group">
+            <div className="relative z-10">
+              <p className="text-[11px] font-black uppercase tracking-widest opacity-80 mb-2">VIP Today</p>
+              <p className="text-3xl font-black tracking-tight">{summary.vipToday}</p>
+            </div>
+            <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-3 translate-y-3 group-hover:scale-110 transition-transform">
+              <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
             </div>
           </div>
         </div>
@@ -275,6 +284,16 @@ const CustomerAnalytics = () => {
           </div>
         </div>
       )}
+    </>
+  )
+
+  if (embedded) {
+    return content
+  }
+
+  return (
+    <Layout title="Customer Analytics">
+      {content}
     </Layout>
   )
 }

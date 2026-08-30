@@ -3,7 +3,7 @@ import PropTypes from 'prop-types'
 
 const Card = ({ children, className = '' }) => (
   <section
-    className={`glass-card smooth-shadow p-6 ${className}`}
+    className={`premium-card p-6 ${className}`}
   >
     {children}
   </section>
